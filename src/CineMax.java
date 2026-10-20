@@ -2,7 +2,7 @@
 import java.util.List;
 import java.util.Scanner;
 
-import java.io;
+import java.io.*;
 import java.time.LocalDateTime;
 
 /**
@@ -130,8 +130,10 @@ public class CineMax {
 						System.out.println("Inserire dati ricerca: ");
 						System.out.print("Inserire titolo: ");
 						ricercaTitolo = scanner.next();
-						System.out.print("Inserire intervallo di date (YYYY-MM-DDTHH:MM): ");
+						System.out.println("Inserire intervallo di date: ");
+						System.out.print("Data 1(YYYY-MM-DD): ");
 						ricercaDataInizio = LocalDateTime.parse(scanner.next());
+						System.out.print("Data 2(YYYY-MM-DD): ");
 						ricercaDataFine = LocalDateTime.parse(scanner.next());
 						System.out.print("Inserire genere: ");
 						ricercaGenere = scanner.next();
@@ -156,6 +158,11 @@ public class CineMax {
 
 	private static void menuCliente(Cliente cliente, GestoreProiezioni proiezioni, GestorePrenotazioni prenotazioni) {
 		// Logica del menu per il cliente
+		String ricercaTitolo = "", ricercaGenere = "", codicePrenotazione = "";
+		LocalDateTime ricercaDataInizio = null, ricercaDataFine = null;
+		double ricercaCostoMassimo = 0.0;
+		int scelta;
+
 		System.out.println("Benvenuto, " + cliente.getUsername() + "!");
 		do{
 		System.out.println("Cosa vuoi fare?");
@@ -164,16 +171,18 @@ public class CineMax {
 		System.out.println("3. Logout");
 		System.out.print("Inserisci la tua scelta: ");
 		Scanner scanner = new Scanner(System.in);
-		int scelta = scanner.nextInt();
+		scelta = scanner.nextInt();
 		
 		switch(scelta) {
 			case 1:
-
+				int sceltaPrenotazione;
 				System.out.println("Inserire dati ricerca: ");
 				System.out.print("Inserire titolo: ");
 				ricercaTitolo = scanner.next();
-				System.out.print("Inserire intervallo di date (YYYY-MM-DDTHH:MM): ");
+				System.out.println("Inserire intervallo di date: ");
+				System.out.print("Data 1(YYYY-MM-DD): ");
 				ricercaDataInizio = LocalDateTime.parse(scanner.next());
+				System.out.print("Data 2(YYYY-MM-DD): ");
 				ricercaDataFine = LocalDateTime.parse(scanner.next());
 				System.out.print("Inserire genere: ");
 				ricercaGenere = scanner.next();
@@ -189,10 +198,10 @@ public class CineMax {
 				if(i>0){
 					do{
 					System.out.print("Vuoi fare una prenotazione? Inserisci il numero della proiezione o 0 per tornare indietro: ");
-					int sceltaPrenotazione = scanner.nextInt();
+					sceltaPrenotazione = scanner.nextInt();
 					if(sceltaPrenotazione > 0 && sceltaPrenotazione <= i){
 						int conta=0;
-						for (Proiezione p : proiezioni.cercaProiezioni(ricerca)){
+						for (Proiezione p : proiezioni.cercaProiezione(ricercaTitolo, ricercaGenere, ricercaDataInizio, ricercaDataFine, ricercaCostoMassimo)){
 							conta++;
 							if(conta==sceltaPrenotazione){
 								System.out.print("Inserire il numero di biglietti da prenotare: ");
@@ -216,6 +225,7 @@ public class CineMax {
 
 				break;
 			case 2:
+				int sceltaModifica;
 				System.out.println("Le tue prenotazioni:");
 				for (Prenotazione p : prenotazioni.cercaPerCliente(cliente.getUsername())) {
 					System.out.println(p.toString());
@@ -224,15 +234,15 @@ public class CineMax {
 				do{
 					System.out.println("Cosa desideri fare? \n1. Modificare la data di una prenotazione \n2. Cancellare una prenotazione \n3. Indietro");
 					System.out.print("Inserisci la tua scelta: ");
-					int sceltaModifica = scanner.nextInt();
+					sceltaModifica = scanner.nextInt();
 					switch(sceltaModifica) {
 						case 1:
 							System.out.print("Inserire il codice della prenotazione da modificare: ");
-							String codicePrenotazione = scanner.next();
+							codicePrenotazione = scanner.next();
 							System.out.println(prenotazioni.cercaPerCodice(codicePrenotazione).toString());
 							System.out.print("Inserire la nuova data: ");
-							String nuovaData = scanner.next();
-							if(modificaPrenotazione(codicePrenotazione, nuovaData)) {
+							LocalDateTime nuovaData = LocalDateTime.parse(scanner.next());
+							if(prenotazioni.modificaPrenotazione(codicePrenotazione, nuovaData)) {
 							System.out.println("Prenotazione modificata con successo!");
 						} else {
 							System.out.println("Errore durante la modifica della prenotazione. Riprova.");
@@ -240,7 +250,7 @@ public class CineMax {
 						break;
 						case 2:
 							System.out.print("Inserire il codice della prenotazione da cancellare: ");
-							String codicePrenotazione = scanner.next();
+							codicePrenotazione = scanner.next();
 							if(prenotazioni.eliminaPrenotazione(codicePrenotazione)) {
 								System.out.println("Prenotazione cancellata con successo!");
 							} else {
@@ -264,6 +274,10 @@ public class CineMax {
 	}
 	private static void menuProiezionista(Proiezionista proiezionista, GestoreProiezioni proiezioni, GestorePrenotazioni prenotazioni) {
 		// Logica del menu per il proiezionista
+		LocalDateTime dataOra;
+		String titolo, genere, regista;
+		int anno, durataMinuti, etaMinima, scelta;
+		double prezzoBiglietto;
 		System.out.println("Benvenuto, " + proiezionista.getUsername() + "!");
 		do{
 			System.out.println("Cosa vuoi fare?");
@@ -274,30 +288,30 @@ public class CineMax {
 			System.out.println("5. Logout");
 			System.out.print("Inserisci la tua scelta: ");
 			Scanner scanner = new Scanner(System.in);
-			int scelta = scanner.nextInt();
+			scelta = scanner.nextInt();
 			switch(scelta) {
 				case 1:
 					for(Proiezione p : proiezioni.getProiezioni()) {
-						p.visualizzaProiezione();
+						proiezioni.visualizzaProiezione(p);
 					}
 					break;
 				case 2:
 					System.out.print("Inserire data e ora (YYYY-MM-DDTHH:MM): ");
-					LocalDateTime dataOra = LocalDateTime.parse(scanner.next());
+					dataOra = LocalDateTime.parse(scanner.next());
 					System.out.print("Inserire titolo: ");
-					String titolo = scanner.next();
+					titolo = scanner.next();
 					System.out.print("Inserire genere: ");
-					String genere = scanner.next();
+					genere = scanner.next();
 					System.out.print("Inserire regista: ");
-					String regista = scanner.next();
+					regista = scanner.next();
 					System.out.print("Inserire anno: ");
-					int anno = scanner.nextInt();
+					anno = scanner.nextInt();
 					System.out.print("Inserire durata in minuti: ");
-					int durataMinuti = scanner.nextInt();
+					durataMinuti = scanner.nextInt();
 					System.out.print("Inserire età minima: ");
-					int etaMinima = scanner.nextInt();
+					etaMinima = scanner.nextInt();
 					System.out.print("Inserire prezzo del biglietto: ");
-					double prezzoBiglietto = scanner.nextDouble();
+					prezzoBiglietto = scanner.nextDouble();
 					Proiezione nuova=new Proiezione(dataOra, titolo, genere, regista, anno, durataMinuti, etaMinima, prezzoBiglietto);
 					if(proiezioni.aggiungiProiezione(nuova)) {
 						System.out.println("Proiezione creata con successo!");
@@ -308,23 +322,23 @@ public class CineMax {
 				case 3:
 					Proiezione modificata = proiezioni.scegliProiezione();
 					System.out.print("Inserire titolo: ");
-					String titolo = scanner.next();
+					titolo = scanner.next();
 					System.out.print("Inserire data e ora (YYYY-MM-DDTHH:MM): ");
-					LocalDateTime dataOra = LocalDateTime.parse(scanner.next());
+					dataOra = LocalDateTime.parse(scanner.next());
 					System.out.print("Inserire genere: ");
-					String genere = scanner.next();
+					genere = scanner.next();
 					System.out.print("Inserire regista: ");
-					String regista = scanner.next();
+					regista = scanner.next();
 					System.out.print("Inserire anno: ");
-					int anno = scanner.nextInt();
+					anno = scanner.nextInt();
 					System.out.print("Inserire durata in minuti: ");
-					int durataMinuti = scanner.nextInt();
+					durataMinuti = scanner.nextInt();
 					System.out.print("Inserire età minima: ");
-					int etaMinima = scanner.nextInt();
+					etaMinima = scanner.nextInt();
 					System.out.print("Inserire prezzo del biglietto: ");
-					double prezzoBiglietto = scanner.nextDouble();
-					Proiezione nuova=new Proiezione(dataOra, titolo, genere, regista, anno, durataMinuti, etaMinima, prezzoBiglietto);
-					if(proiezioni.modificaProiezione(modificata, nuova)) {
+					prezzoBiglietto = scanner.nextDouble();
+					Proiezione nuovaProiezione=new Proiezione(dataOra, titolo, genere, regista, anno, durataMinuti, etaMinima, prezzoBiglietto);
+					if(proiezioni.modificaProiezione(modificata, nuovaProiezione)) {
 						System.out.println("Proiezione modificata con successo!");
 					} else {
 						System.out.println("Errore durante la modifica della proiezione. Riprova.");
@@ -348,6 +362,7 @@ public class CineMax {
 	}
 	private static void menuBigliettaio(Bigliettaio bigliettaio, GestoreProiezioni proiezioni, GestorePrenotazioni prenotazioni) {
 		// Logica del menu per il bigliettaio
+		int scelta;
 		System.out.println("Benvenuto, " + bigliettaio.getUsername() + "!");
 		do{
 			System.out.println("Cosa vuoi fare?");
@@ -356,7 +371,7 @@ public class CineMax {
 			System.out.println("3. Logout");
 			System.out.print("Inserisci la tua scelta: ");
 			Scanner scanner = new Scanner(System.in);
-			int scelta = scanner.nextInt();
+			scelta = scanner.nextInt();
 			switch(scelta) {
 				case 1:
 					for(Prenotazione p : prenotazioni.prenotazioniDiOggi()) {
@@ -389,9 +404,9 @@ public class CineMax {
 							break;
 						case 4:
 							System.out.print("Inserire la data di inizio (YYYY-MM-DD): ");
-							LocalDateTime dataInizio = scanner.next();
+							LocalDateTime dataInizio = LocalDateTime.parse(scanner.next());
 							System.out.print("Inserire la data di fine (YYYY-MM-DD): ");
-							LocalDateTime dataFine = scanner.next();
+							LocalDateTime dataFine = LocalDateTime.parse(scanner.next());
 
 							for(Prenotazione p : prenotazioni.cercaPerIntervallo(dataInizio, dataFine)) {
 								System.out.println(p.toString());

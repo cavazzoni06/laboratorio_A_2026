@@ -105,3 +105,4 @@ public String toString() {
 public void setProiezione(Proiezione proiezione) {
     this.proiezione = proiezione;
 }
+}

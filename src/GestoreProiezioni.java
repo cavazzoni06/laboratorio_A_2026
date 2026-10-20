@@ -15,10 +15,11 @@ public class GestoreProiezioni {
     private GestorePrenotazioni gestorePrenotazioni;
 
     private static final String PERCORSO_FILE =
-            "data/proiezioni.csv";
+            "../data/proiezioni.csv";
 
     public GestoreProiezioni() {
         proiezioni = new ArrayList<>();
+        caricaProiezioniDaFile();
     }
 
     /**
@@ -37,14 +38,14 @@ public class GestoreProiezioni {
     // CARICA PROIEZIONI DA FILE
     // =====================================================
 
-    public void caricaProiezioniDaFile(String percorso)
+    public void caricaProiezioniDaFile()
             throws IOException {
-
+                   
         DateTimeFormatter formatter =
                 DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
         try (BufferedReader reader =
-                     new BufferedReader(new FileReader(percorso))) {
+                     new BufferedReader(new FileReader(PERCORSO_FILE))) {
 
             String riga;
 
