@@ -1,7 +1,7 @@
 /*
  * Nome Cognome - Matricola XXXXXX - Sede (VA/CO)
  */
-package cinemax;
+
 
 /**
  * Rappresenta un proiezionista del cinema.
