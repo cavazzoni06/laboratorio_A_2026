@@ -1,8 +1,15 @@
+/*
+ * Nome Cognome - Matricola XXXXXX - Sede (VA/CO)
+ */
+package cinemax;
 
 /**
  * Rappresenta il bigliettaio del cinema.
+ *
+ * @author Nome Cognome
  */
 public class Bigliettaio extends Utente {
+
     /**
      * Crea un nuovo bigliettaio con i dati personali specificati.
      *
