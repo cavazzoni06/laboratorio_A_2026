@@ -1,132 +1,124 @@
+/*
+ * Nome Cognome - Matricola XXXXXX - Sede (VA/CO)
+ */
+package cinemax;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Scanner;
 import java.io.BufferedReader;
 import java.io.FileReader;
-import java.io.FileWriter;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.List;
 
+/**
+ * Gestisce il palinsesto delle proiezioni cinematografiche di CineMax.
+ * <p>Permette di caricare, salvare, cercare, visualizzare, aggiungere,
+ * modificare ed eliminare le proiezioni in sala.
+ *
+ * @author Nome Cognome
+ */
 public class GestoreProiezioni {
 
+    /** Elenco delle proiezioni in palinsesto memorizzato in <code>proiezioni</code>. */
     private List<Proiezione> proiezioni;
+
+    /** Riferimento al gestore delle prenotazioni memorizzato in <code>gestorePrenotazioni</code>. */
     private GestorePrenotazioni gestorePrenotazioni;
 
-    private static final String PERCORSO_FILE =
-            "../data/proiezioni.csv";
+    /** Percorso predefinito del file CSV delle proiezioni memorizzato in <code>PERCORSO_FILE</code>. */
+    private static final String PERCORSO_FILE = "../data/proiezioni.csv";
 
+    /**
+     * Crea un nuovo gestore delle proiezioni e carica i dati iniziali da file.
+     */
     public GestoreProiezioni() {
-        proiezioni = new ArrayList<>();
-        caricaProiezioniDaFile();
+        this.proiezioni = new ArrayList<>();
+        try {
+            caricaProiezioniDaFile();
+        } catch (IOException e) {
+            System.out.println("Impossibile caricare le proiezioni da file: " + e.getMessage());
+        }
     }
 
     /**
-     * Collega il gestore delle prenotazioni
-     * al gestore delle proiezioni.
+     * Collega il gestore delle prenotazioni al gestore delle proiezioni.
      *
      * @param gestorePrenotazioni gestore delle prenotazioni
      */
-    public void setGestorePrenotazioni(
-            GestorePrenotazioni gestorePrenotazioni) {
-
+    public void setGestorePrenotazioni(GestorePrenotazioni gestorePrenotazioni) {
         this.gestorePrenotazioni = gestorePrenotazioni;
     }
 
-    // =====================================================
-    // CARICA PROIEZIONI DA FILE
-    // =====================================================
+    /**
+     * Carica le proiezioni dal file CSV configurato.
+     *
+     * @throws IOException se si verifica un errore durante l'apertura o la lettura del file
+     */
+    public void caricaProiezioniDaFile() throws IOException {
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
-    public void caricaProiezioniDaFile()
-            throws IOException {
-                   
-        DateTimeFormatter formatter =
-                DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+        try (BufferedReader reader = new BufferedReader(
+                new FileReader(PERCORSO_FILE, StandardCharsets.UTF_8))) {
 
-        try (BufferedReader reader =
-                     new BufferedReader(new FileReader(PERCORSO_FILE))) {
+            // Salta l'intestazione del CSV se presente
+            String intestazione = reader.readLine();
+            if (intestazione == null) {
+                return;
+            }
 
             String riga;
-
-            // Salta l'intestazione del CSV
-            reader.readLine();
-
             while ((riga = reader.readLine()) != null) {
+                if (riga.isBlank()) {
+                    continue;
+                }
 
                 String[] dati = riga.split(",");
-
                 if (dati.length != 8) {
                     continue;
                 }
 
                 try {
-
-                    LocalDateTime dataOra =
-                            LocalDateTime.parse(
-                                    dati[0].replace("\"", ""),
-                                    formatter
-                            );
-
-                    String titolo =
-                            dati[1].replace("\"", "");
-
-                    String genere =
-                            dati[2].replace("\"", "");
-
-                    String regista =
-                            dati[3].replace("\"", "");
-
-                    int anno =
-                            Integer.parseInt(dati[4]);
-
-                    int durataMinuti =
-                            Integer.parseInt(dati[5]);
-
-                    int etaMinima =
-                            Integer.parseInt(dati[6]);
-
-                    double prezzoBiglietto =
-                            Double.parseDouble(dati[7]);
-
-                    Proiezione proiezione =
-                            new Proiezione(
-                                    dataOra,
-                                    titolo,
-                                    genere,
-                                    regista,
-                                    anno,
-                                    durataMinuti,
-                                    etaMinima,
-                                    prezzoBiglietto
-                            );
-
-                    proiezioni.add(proiezione);
-
-                } catch (Exception e) {
-
-                    System.out.println(
-                            "Riga non valida nel file proiezioni: "
-                                    + riga
+                    LocalDateTime dataOra = LocalDateTime.parse(
+                            dati.replace("\"", "").trim(),
+                            formatter
                     );
+                    String titolo = dati[6].replace("\"", "").trim();
+                    String genere = dati[7].replace("\"", "").trim();
+                    String regista = dati[2].replace("\"", "").trim();
+                    int anno = Integer.parseInt(dati[3].trim());
+                    int durataMinuti = Integer.parseInt(dati[4].trim());
+                    int etaMinima = Integer.parseInt(dati[1].trim());
+                    double prezzoBiglietto = Double.parseDouble(dati[8].trim());
+
+                    Proiezione proiezione = new Proiezione(
+                            dataOra, titolo, genere, regista,
+                            anno, durataMinuti, etaMinima, prezzoBiglietto
+                    );
+                    proiezioni.add(proiezione);
+                } catch (DateTimeParseException | NumberFormatException e) {
+                    System.out.println("Riga non valida nel file proiezioni: " + riga);
                 }
             }
         }
     }
+     /**
+     * Salva tutte le proiezioni presenti in palinsesto su un file CSV.
+     *
+     * @param percorso percorso del file CSV di destinazione
+     * @throws IOException se si verifica un errore durante la creazione o la scrittura del file
+     * @throws IllegalArgumentException se {@code percorso} è {@code null} o vuoto
+     */
+    public void salvaProiezioniSuFile(String percorso) throws IOException {
+        if (percorso == null || percorso.isBlank()) {
+            throw new IllegalArgumentException("Il percorso del file non può essere vuoto.");
+        }
 
-    // =====================================================
-    // SALVA PROIEZIONI SU FILE
-    // =====================================================
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
-    public void salvaProiezioniSuFile(String percorso)
-            throws IOException {
-
-        DateTimeFormatter formatter =
-                DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
-
-        try (FileWriter writer =
-                     new FileWriter(percorso)) {
-
+        try (FileWriter writer = new FileWriter(percorso, StandardCharsets.UTF_8)) {
             // Intestazione CSV
             writer.write(
                     "data_ora_proiezione,titolo_film,genere,regista,anno,"
@@ -135,44 +127,47 @@ public class GestoreProiezioni {
             );
 
             for (Proiezione p : proiezioni) {
-
+                if (p == null || p.getDataOra() == null) {
+                    continue;
+                }
                 writer.write(
-                        "\"" + p.getDataOra().format(formatter) + "\"," +
-                        "\"" + p.getTitolo() + "\"," +
-                        "\"" + p.getGenere() + "\"," +
-                        "\"" + p.getRegista() + "\"," +
-                        p.getAnno() + "," +
-                        p.getDurataMinuti() + "," +
-                        p.getEtaMinima() + "," +
-                        p.getPrezzoBiglietto() +
-                        System.lineSeparator()
+                        "\"" + p.getDataOra().format(formatter) + "\","
+                        + "\"" + p.getTitolo() + "\","
+                        + "\"" + p.getGenere() + "\","
+                        + "\"" + p.getRegista() + "\","
+                        + p.getAnno() + ","
+                        + p.getDurataMinuti() + ","
+                        + p.getEtaMinima() + ","
+                        + p.getPrezzoBiglietto()
+                        + System.lineSeparator()
                 );
             }
         }
     }
 
-    // =====================================================
-    // GET PROIEZIONI
-    // =====================================================
-
+    /**
+     * Restituisce una copia della lista delle proiezioni in palinsesto.
+     *
+     * @return copia della lista delle proiezioni
+     */
     public List<Proiezione> getProiezioni() {
-        return proiezioni;
+        return new ArrayList<>(proiezioni);
     }
 
-    // =====================================================
-    // SCEGLI PROIEZIONE
-    // =====================================================
-
+    /**
+     * Mostra l'elenco delle proiezioni disponibili e consente all'utente di selezionarne una.
+     *
+     * @return proiezione selezionata oppure {@code null} se la lista è vuota o l'utente annulla
+     */
     public Proiezione scegliProiezione() {
+        if (proiezioni.isEmpty()) {
+            System.out.println("Nessuna proiezione disponibile.");
+            return null;
+        }
 
         Scanner scanner = new Scanner(System.in);
-
-        System.out.println(
-                "Scegli la proiezione da modificare:"
-        );
-
+        System.out.println("Scegli la proiezione:");
         for (int i = 0; i < proiezioni.size(); i++) {
-
             System.out.println(
                     (i + 1)
                             + " - "
@@ -181,22 +176,31 @@ public class GestoreProiezioni {
                             + proiezioni.get(i).getDataOra()
             );
         }
+        System.out.print("Inserisci il numero della proiezione (0 per annullare): ");
 
-        int scelta = scanner.nextInt();
-
-        if (scelta < 1 ||
-                scelta > proiezioni.size()) {
-
+        try {
+            int scelta = Integer.parseInt(scanner.nextLine().trim());
+            if (scelta < 1 || scelta > proiezioni.size()) {
+                return null;
+            }
+            return proiezioni.get(scelta - 1);
+        } catch (NumberFormatException e) {
+            System.out.println("Inserimento non valido.");
             return null;
         }
-
-        return proiezioni.get(scelta - 1);
     }
-
-    // =====================================================
-    // CERCA PROIEZIONE
-    // =====================================================
-
+        /**
+     * Cerca le proiezioni che soddisfano i criteri di filtro specificati.
+     * <p>I filtri {@code null} o vuoti vengono ignorati; un valore di
+     * {@code costoMassimo} minore o uguale a {@code 0} non applica limiti di prezzo.
+     *
+     * @param titolo titolo o parte del titolo del film
+     * @param genere genere o tipologia del film
+     * @param dataInizio data e ora minima della proiezione (inclusa)
+     * @param dataFine data e ora massima della proiezione (inclusa)
+     * @param costoMassimo prezzo massimo del biglietto
+     * @return lista delle proiezioni corrispondenti ai criteri
+     */
     public List<Proiezione> cercaProiezione(
             String titolo,
             String genere,
@@ -204,58 +208,43 @@ public class GestoreProiezioni {
             LocalDateTime dataFine,
             Double costoMassimo) {
 
-        List<Proiezione> risultati =
-                new ArrayList<>();
+        List<Proiezione> risultati = new ArrayList<>();
 
         for (Proiezione p : proiezioni) {
+            if (p == null) {
+                continue;
+            }
 
             boolean trovato = true;
 
-            if (titolo != null &&
-                    !titolo.isEmpty()) {
-
-                if (!p.getTitolo()
-                        .toLowerCase()
-                        .contains(
-                                titolo.toLowerCase())) {
-
+            if (titolo != null && !titolo.isBlank()) {
+                if (p.getTitolo() == null
+                        || !p.getTitolo().toLowerCase().contains(titolo.trim().toLowerCase())) {
                     trovato = false;
                 }
             }
 
-            if (genere != null &&
-                    !genere.isEmpty()) {
-
-                if (!p.getGenere()
-                        .equalsIgnoreCase(genere)) {
-
+            if (trovato && genere != null && !genere.isBlank()) {
+                if (p.getGenere() == null
+                        || !p.getGenere().equalsIgnoreCase(genere.trim())) {
                     trovato = false;
                 }
             }
 
-            if (dataInizio != null) {
-
-                if (p.getDataOra()
-                        .isBefore(dataInizio)) {
-
+            if (trovato && dataInizio != null) {
+                if (p.getDataOra() == null || p.getDataOra().isBefore(dataInizio)) {
                     trovato = false;
                 }
             }
 
-            if (dataFine != null) {
-
-                if (p.getDataOra()
-                        .isAfter(dataFine)) {
-
+            if (trovato && dataFine != null) {
+                if (p.getDataOra() == null || p.getDataOra().isAfter(dataFine)) {
                     trovato = false;
                 }
             }
 
-            if (costoMassimo != null) {
-
-                if (p.getPrezzoBiglietto()
-                        > costoMassimo) {
-
+            if (trovato && costoMassimo != null && costoMassimo > 0) {
+                if (p.getPrezzoBiglietto() > costoMassimo) {
                     trovato = false;
                 }
             }
@@ -268,90 +257,61 @@ public class GestoreProiezioni {
         return risultati;
     }
 
-    // =====================================================
-    // VISUALIZZA PROIEZIONE
-    // =====================================================
-
-    public void visualizzaProiezione(
-            Proiezione p) {
-
-        int postiTotali = 200;
-        int postiPrenotati = 0;
-
-        if (gestorePrenotazioni != null) {
-
-            postiPrenotati =
-                    gestorePrenotazioni
-                            .calcolaPostiPrenotati(p);
+    /**
+     * Visualizza su console i dettagli completi di una proiezione,
+     * inclusi i posti ancora disponibili in sala.
+     *
+     * @param p proiezione da visualizzare
+     */
+    public void visualizzaProiezione(Proiezione p) {
+        if (p == null) {
+            System.out.println("Proiezione non disponibile.");
+            return;
         }
 
-        int postiLiberi =
-                postiTotali - postiPrenotati;
+        int postiPrenotati = 0;
+        if (gestorePrenotazioni != null) {
+            postiPrenotati = gestorePrenotazioni.calcolaPostiPrenotati(p);
+        }
 
-        System.out.println(
-                "Titolo: " + p.getTitolo());
+        int postiLiberi = Math.max(0, CAPIENZA_SALA - postiPrenotati);
 
-        System.out.println(
-                "Genere: " + p.getGenere());
-
-        System.out.println(
-                "Regista: " + p.getRegista());
-
-        System.out.println(
-                "Anno: " + p.getAnno());
-
-        System.out.println(
-                "Data/Ora: " + p.getDataOra());
-
-        System.out.println(
-                "Durata: "
-                        + p.getDurataMinuti()
-                        + " minuti");
-
-        System.out.println(
-                "Età minima: "
-                        + p.getEtaMinima());
-
-        System.out.println(
-                "Costo: "
-                        + p.getPrezzoBiglietto()
-                        + " €");
-
-        System.out.println(
-                "Posti liberi: "
-                        + postiLiberi);
+        System.out.println("Titolo: " + p.getTitolo());
+        System.out.println("Genere: " + p.getGenere());
+        System.out.println("Regista: " + p.getRegista());
+        System.out.println("Anno: " + p.getAnno());
+        System.out.println("Data/Ora: " + p.getDataOra());
+        System.out.println("Durata: " + p.getDurataMinuti() + " minuti");
+        System.out.println("Età minima: " + p.getEtaMinima());
+        System.out.println("Costo: " + String.format("%.2f €", p.getPrezzoBiglietto()));
+        System.out.println("Posti liberi: " + postiLiberi);
     }
+        /**
+     * Aggiunge una nuova proiezione al palinsesto se non si sovrappone
+     * a proiezioni esistenti e aggiorna il file CSV.
+     *
+     * @param nuovaProiezione proiezione da inserire
+     * @return {@code true} se inserita e salvata correttamente, {@code false} altrimenti
+     */
+    public boolean aggiungiProiezione(Proiezione nuovaProiezione) {
+        if (nuovaProiezione == null
+                || nuovaProiezione.getDataOra() == null
+                || nuovaProiezione.getDurataMinuti() <= 0) {
+            return false;
+        }
 
-    // =====================================================
-    // AGGIUNGI PROIEZIONE
-    // =====================================================
-
-    public boolean aggiungiProiezione(
-            Proiezione nuovaProiezione) {
-
-        LocalDateTime nuovaInizio =
-                nuovaProiezione.getDataOra();
-
-        LocalDateTime nuovaFine =
-                nuovaInizio.plusMinutes(
-                        nuovaProiezione
-                                .getDurataMinuti()
-                );
+        LocalDateTime nuovaInizio = nuovaProiezione.getDataOra();
+        LocalDateTime nuovaFine = nuovaInizio.plusMinutes(nuovaProiezione.getDurataMinuti());
 
         for (Proiezione p : proiezioni) {
-
-            LocalDateTime inizio =
-                    p.getDataOra();
-
-            LocalDateTime fine =
-                    inizio.plusMinutes(
-                            p.getDurataMinuti()
-                    );
+            if (p == null || p.getDataOra() == null) {
+                continue;
+            }
+            LocalDateTime inizio = p.getDataOra();
+            LocalDateTime fine = inizio.plusMinutes(p.getDurataMinuti());
 
             // Controlla eventuali sovrapposizioni
-            if (nuovaInizio.isBefore(fine)
-                    && nuovaFine.isAfter(inizio)) {
-
+            if (nuovaInizio.isBefore(fine) && nuovaFine.isAfter(inizio)) {
                 return false;
             }
         }
@@ -360,42 +320,41 @@ public class GestoreProiezioni {
 
         // Aggiorna automaticamente il CSV
         try {
-
             salvaProiezioniSuFile(PERCORSO_FILE);
-
         } catch (IOException e) {
-
-            // Se il salvataggio fallisce,
-            // annulla anche l'aggiunta nella lista
+            // Se il salvataggio fallisce, annulla l'aggiunta nella lista
             proiezioni.remove(nuovaProiezione);
-
-            System.out.println(
-                    "Errore durante il salvataggio: "
-                            + e.getMessage()
-            );
-
+            System.out.println("Errore durante il salvataggio: " + e.getMessage());
             return false;
         }
 
         return true;
     }
 
-    // =====================================================
-    // MODIFICA PROIEZIONE
-    // =====================================================
+    /**
+     * Modifica una proiezione esistente, a patto che non vi siano
+     * prenotazioni attive e che non si sovrapponga ad altre proiezioni.
+     *
+     * @param proiezione proiezione originale da modificare
+     * @param nuovaProiezione proiezione aggiornata con i nuovi dati
+     * @return {@code true} se modificata e salvata correttamente, {@code false} altrimenti
+     */
+    public boolean modificaProiezione(Proiezione proiezione, Proiezione nuovaProiezione) {
+        if (proiezione == null
+                || nuovaProiezione == null
+                || nuovaProiezione.getDataOra() == null
+                || nuovaProiezione.getDurataMinuti() <= 0) {
+            return false;
+        }
 
-    public boolean modificaProiezione(
-            Proiezione proiezione,
-            Proiezione nuovaProiezione) {
+        int indice = proiezioni.indexOf(proiezione);
+        if (indice == -1) {
+            return false;
+        }
 
         int postiPrenotati = 0;
-
         if (gestorePrenotazioni != null) {
-
-            postiPrenotati =
-                    gestorePrenotazioni
-                            .calcolaPostiPrenotati(
-                                    proiezione);
+            postiPrenotati = gestorePrenotazioni.calcolaPostiPrenotati(proiezione);
         }
 
         // Non si può modificare se ci sono prenotazioni
@@ -403,100 +362,46 @@ public class GestoreProiezioni {
             return false;
         }
 
-        LocalDateTime nuovoInizio =
-                nuovaProiezione.getDataOra();
+        LocalDateTime nuovoInizio = nuovaProiezione.getDataOra();
+        LocalDateTime nuovaFine = nuovoInizio.plusMinutes(nuovaProiezione.getDurataMinuti());
 
-        LocalDateTime nuovaFine =
-                nuovoInizio.plusMinutes(
-                        nuovaProiezione
-                                .getDurataMinuti()
-                );
-
-        // Controllo sovrapposizione
+        // Controllo sovrapposizione escludendo la proiezione stessa
         for (Proiezione p : proiezioni) {
-
-            if (p == proiezione) {
+            if (p == null || p.getDataOra() == null || proiezione.equals(p)) {
                 continue;
             }
+            LocalDateTime inizio = p.getDataOra();
+            LocalDateTime fine = inizio.plusMinutes(p.getDurataMinuti());
 
-            LocalDateTime inizio =
-                    p.getDataOra();
-
-            LocalDateTime fine =
-                    inizio.plusMinutes(
-                            p.getDurataMinuti()
-                    );
-
-            if (nuovoInizio.isBefore(fine)
-                    && nuovaFine.isAfter(inizio)) {
-
+            if (nuovoInizio.isBefore(fine) && nuovaFine.isAfter(inizio)) {
                 return false;
             }
         }
-
-        // Salviamo i vecchi dati nel caso
-        // il salvataggio del file fallisca
-        LocalDateTime vecchiaDataOra =
-                proiezione.getDataOra();
-
-        String vecchioTitolo =
-                proiezione.getTitolo();
-
-        String vecchioGenere =
-                proiezione.getGenere();
-
-        String vecchioRegista =
-                proiezione.getRegista();
-
-        int vecchioAnno =
-                proiezione.getAnno();
-
-        int vecchiaDurata =
-                proiezione.getDurataMinuti();
-
-        int vecchiaEtaMinima =
-                proiezione.getEtaMinima();
-
-        double vecchioPrezzo =
-                proiezione.getPrezzoBiglietto();
+        // Salviamo i vecchi dati nel caso il salvataggio del file fallisca
+        LocalDateTime vecchiaDataOra = proiezione.getDataOra();
+        String vecchioTitolo = proiezione.getTitolo();
+        String vecchioGenere = proiezione.getGenere();
+        String vecchioRegista = proiezione.getRegista();
+        int vecchioAnno = proiezione.getAnno();
+        int vecchiaDurata = proiezione.getDurataMinuti();
+        int vecchiaEtaMinima = proiezione.getEtaMinima();
+        double vecchioPrezzo = proiezione.getPrezzoBiglietto();
 
         // Modifica l'oggetto già presente nella lista
-        proiezione.setDataOra(
-                nuovaProiezione.getDataOra());
-
-        proiezione.setTitolo(
-                nuovaProiezione.getTitolo());
-
-        proiezione.setGenere(
-                nuovaProiezione.getGenere());
-
-        proiezione.setRegista(
-                nuovaProiezione.getRegista());
-
-        proiezione.setAnno(
-                nuovaProiezione.getAnno());
-
-        proiezione.setDurataMinuti(
-                nuovaProiezione
-                        .getDurataMinuti());
-
-        proiezione.setEtaMinima(
-                nuovaProiezione
-                        .getEtaMinima());
-
-        proiezione.setPrezzoBiglietto(
-                nuovaProiezione
-                        .getPrezzoBiglietto());
+        proiezione.setDataOra(nuovaProiezione.getDataOra());
+        proiezione.setTitolo(nuovaProiezione.getTitolo());
+        proiezione.setGenere(nuovaProiezione.getGenere());
+        proiezione.setRegista(nuovaProiezione.getRegista());
+        proiezione.setAnno(nuovaProiezione.getAnno());
+        proiezione.setDurataMinuti(nuovaProiezione.getDurataMinuti());
+        proiezione.setEtaMinima(nuovaProiezione.getEtaMinima());
+        proiezione.setPrezzoBiglietto(nuovaProiezione.getPrezzoBiglietto());
 
         // Aggiorna automaticamente il CSV
         try {
-
             salvaProiezioniSuFile(PERCORSO_FILE);
-
         } catch (IOException e) {
-
-            // Ripristina i dati precedenti
-            // se il salvataggio fallisce
+            // Ripristina i dati precedenti se il salvataggio fallisce
             proiezione.setDataOra(vecchiaDataOra);
             proiezione.setTitolo(vecchioTitolo);
             proiezione.setGenere(vecchioGenere);
@@ -506,32 +411,28 @@ public class GestoreProiezioni {
             proiezione.setEtaMinima(vecchiaEtaMinima);
             proiezione.setPrezzoBiglietto(vecchioPrezzo);
 
-            System.out.println(
-                    "Errore durante il salvataggio: "
-                            + e.getMessage()
-            );
-
+            System.out.println("Errore durante il salvataggio: " + e.getMessage());
             return false;
         }
 
         return true;
     }
 
-    // =====================================================
-    // ELIMINA PROIEZIONE
-    // =====================================================
-
-    public boolean eliminaProiezione(
-            Proiezione proiezione) {
+    /**
+     * Elimina una proiezione dal palinsesto se non esistono prenotazioni attive
+     * per essa e aggiorna il file CSV.
+     *
+     * @param proiezione proiezione da eliminare
+     * @return {@code true} se eliminata e salvata correttamente, {@code false} altrimenti
+     */
+    public boolean eliminaProiezione(Proiezione proiezione) {
+        if (proiezione == null) {
+            return false;
+        }
 
         int postiPrenotati = 0;
-
         if (gestorePrenotazioni != null) {
-
-            postiPrenotati =
-                    gestorePrenotazioni
-                            .calcolaPostiPrenotati(
-                                    proiezione);
+            postiPrenotati = gestorePrenotazioni.calcolaPostiPrenotati(proiezione);
         }
 
         // Non si può eliminare se esistono prenotazioni
@@ -539,9 +440,7 @@ public class GestoreProiezioni {
             return false;
         }
 
-        int indice =
-                proiezioni.indexOf(proiezione);
-
+        int indice = proiezioni.indexOf(proiezione);
         if (indice == -1) {
             return false;
         }
@@ -551,33 +450,24 @@ public class GestoreProiezioni {
 
         // Aggiorna automaticamente il CSV
         try {
-
             salvaProiezioniSuFile(PERCORSO_FILE);
-
         } catch (IOException e) {
-
-            // Se il salvataggio fallisce,
-            // rimette la proiezione nella lista
+            // Se il salvataggio fallisce, rimette la proiezione nella lista
             proiezioni.add(indice, proiezione);
-
-            System.out.println(
-                    "Errore durante il salvataggio: "
-                            + e.getMessage()
-            );
-
+            System.out.println("Errore durante il salvataggio: " + e.getMessage());
             return false;
         }
 
         return true;
     }
 
-    // =====================================================
-    // GET GESTORE PRENOTAZIONI
-    // =====================================================
-
-    public GestorePrenotazioni
-            getGestorePrenotazioni() {
-
+    /**
+     * Restituisce il gestore delle prenotazioni collegato.
+     *
+     * @return riferimento al gestore delle prenotazioni
+     */
+    public GestorePrenotazioni getGestorePrenotazioni() {
         return gestorePrenotazioni;
     }
 }
+
