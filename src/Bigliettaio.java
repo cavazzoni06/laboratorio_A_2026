@@ -23,4 +23,14 @@ public class Bigliettaio extends Utente {
                        String nome, String cognome, String dataNascita, String domicilio) {
         super(username, password, nome, cognome, dataNascita, domicilio);
     }
+
+    /**
+     * Restituisce il ruolo dell'utente.
+     *
+     * @return ruolo "BIGLIETTAIO"
+     */
+    @Override
+    public String getRuolo() {
+        return "BIGLIETTAIO";
+    }
 }

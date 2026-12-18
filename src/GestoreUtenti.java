@@ -127,13 +127,15 @@ public class GestoreUtenti {
                 }
                 String[] parts = line.split(",", -1);
                 if (parts.length == 7) {
-                    String username = parts.trim();
-                    String passwordCifrata = parts[5].trim();
-                    String nome = parts[3].trim();
-                    String cognome = parts[6].trim();
-                    String dataNascita = parts[7].trim();
-                    String domicilio = parts[8].trim();
-                    String tipo = parts[1].trim();
+                    // Ordine delle colonne nel CSV:
+                    // username, password, nome, cognome, dataNascita, domicilio, tipo
+                    String username = parts[0].trim();
+                    String passwordCifrata = parts[1].trim();
+                    String nome = parts[2].trim();
+                    String cognome = parts[3].trim();
+                    String dataNascita = parts[4].trim();
+                    String domicilio = parts[5].trim();
+                    String tipo = parts[6].trim();
 
                     Utente utente;
                     switch (tipo) {
