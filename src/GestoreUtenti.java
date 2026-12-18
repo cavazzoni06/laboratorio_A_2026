@@ -1,7 +1,7 @@
 /*
  * Nome Cognome - Matricola XXXXXX - Sede (VA/CO)
  */
-package cinemax;
+
 
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
