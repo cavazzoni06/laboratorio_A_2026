@@ -1,7 +1,7 @@
 /*
  * Nome Cognome - Matricola XXXXXX - Sede (VA/CO)
  */
-package cinemax;
+
 
 import java.time.DateTimeException;
 import java.time.LocalDate;
