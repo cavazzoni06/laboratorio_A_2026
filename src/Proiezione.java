@@ -5,7 +5,7 @@
  * 755773 Boubaker May Kamar
  * 763711 Marzouki Siwar
  */
-package cinemax;
+
 
 import java.time.LocalDateTime;
 import java.util.Objects;
