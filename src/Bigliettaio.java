@@ -1,7 +1,6 @@
 /*
  * Nome Cognome - Matricola XXXXXX - Sede (VA/CO)
  */
-package cinemax;
 
 /**
  * Rappresenta il bigliettaio del cinema.
